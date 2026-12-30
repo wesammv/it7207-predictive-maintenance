@@ -126,7 +126,7 @@ def workflow_figure(path):
     arrow((4.93, 0.5), (5.27, 0.5), "<|-|>")
     arrow((2.28, 0.5), (2.62, 0.5), "<|-|>")
     axis.plot([0.0], [2.2], marker="s", color=BLUE, markersize=8)
-    axis.text(0.18, 2.2, "Local step", va="center", fontsize=8, color=INK)
+    axis.text(0.18, 2.2, "Project step", va="center", fontsize=8, color=INK)
     axis.plot([0.0], [1.85], marker="s", color=ORANGE, markersize=8)
     axis.text(0.18, 1.85, "AWS service", va="center", fontsize=8, color=INK)
     axis.set_xlim(-0.1, 10.3)
