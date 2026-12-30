@@ -1,0 +1,7 @@
+failure_mode,failures,caught,missed
+TWF,8,3,5
+HDF,18,16,2
+PWF,13,12,1
+OSF,15,15,0
+RNF,0,0,0
+no mode recorded,0,0,0

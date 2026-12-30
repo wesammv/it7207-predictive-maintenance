@@ -12,6 +12,8 @@ from src import prep
 from src.threshold import ORIGINAL, f2_score
 
 FEATURE_COLUMNS = prep.INPUT_FIELDS
+RAW_READINGS = ["Type", "Air temperature [K]", "Process temperature [K]",
+                "Rotational speed [rpm]", "Torque [Nm]", "Tool wear [min]"]
 
 
 def metrics(labels, predicted):
@@ -93,6 +95,17 @@ def missed_by_mode(joined, raw):
     return pd.DataFrame(rows)
 
 
+def wrong_answers(joined, raw):
+    """After scoring only: the readings behind every missed failure and false alarm."""
+    wrong = joined[joined["failure"] != joined["predicted_class"]]
+    readings = raw.copy()
+    readings.insert(0, "record_id", range(1, len(raw) + 1))
+    table = wrong[["record_id", "score", "failure"]].merge(
+        readings[["record_id", *RAW_READINGS, *prep.FAILURE_MODES]], on="record_id")
+    table.insert(1, "error", table.pop("failure").map({1: "missed failure", 0: "false alarm"}))
+    return table.sort_values(["error", "record_id"], ascending=[False, True])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Evaluate the saved endpoint predictions.")
     parser.add_argument("--data", default="data")
@@ -130,8 +143,9 @@ def main(argv=None):
 
     raw_file = data / "ai4i2020.csv"
     if raw_file.exists():
-        prep.save_csv(missed_by_mode(joined, pd.read_csv(raw_file)),
-                      results / "missed_by_failure_mode.csv")
+        raw = pd.read_csv(raw_file)
+        prep.save_csv(missed_by_mode(joined, raw), results / "missed_by_failure_mode.csv")
+        prep.save_csv(wrong_answers(joined, raw), results / "wrong_answers.csv")
     from scripts.figures import confusion_figure
     confusion_figure(versions["deployed"], Path(args.docs) / "fig_confusion_matrix.png")
 

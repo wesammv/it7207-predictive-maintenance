@@ -1,0 +1,46 @@
+{
+  "source": "results/test_predictions.csv, endpoint replies only",
+  "threshold": 0.09,
+  "baseline_class": 0,
+  "failures_in_test_set": 51,
+  "recall_change_per_missed_failure": 0.0196078431372549,
+  "baseline": {
+    "records": 1500,
+    "tp": 0,
+    "fp": 0,
+    "fn": 51,
+    "tn": 1449,
+    "accuracy": 0.966,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "f2": 0.0,
+    "precision_defined": false
+  },
+  "deployed": {
+    "records": 1500,
+    "tp": 43,
+    "fp": 43,
+    "fn": 8,
+    "tn": 1406,
+    "accuracy": 0.966,
+    "precision": 0.5,
+    "recall": 0.8431372549019608,
+    "f1": 0.6277372262773723,
+    "f2": 0.7413793103448276,
+    "precision_defined": true
+  },
+  "threshold_0.50_for_information": {
+    "records": 1500,
+    "tp": 32,
+    "fp": 4,
+    "fn": 19,
+    "tn": 1445,
+    "accuracy": 0.9846666666666667,
+    "precision": 0.8888888888888888,
+    "recall": 0.6274509803921569,
+    "f1": 0.735632183908046,
+    "f2": 0.6666666666666666,
+    "precision_defined": true
+  }
+}

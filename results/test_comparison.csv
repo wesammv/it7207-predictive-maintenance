@@ -1,0 +1,4 @@
+version,records,tp,fp,fn,tn,accuracy,precision,recall,f1,f2,precision_defined
+baseline,1500,0,0,51,1449,0.966,0.0,0.0,0.0,0.0,False
+deployed,1500,43,43,8,1406,0.966,0.5,0.8431,0.6277,0.7414,True
+threshold_0.50_for_information,1500,32,4,19,1445,0.9847,0.8889,0.6275,0.7356,0.6667,True

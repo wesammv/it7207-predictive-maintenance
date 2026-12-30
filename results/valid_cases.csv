@@ -1,0 +1,9 @@
+case,record_id,type,air_temperature_k,process_temperature_k,rotational_speed_rpm,torque_nm,tool_wear_min,true_label,predicted_class,score,threshold,model_version,endpoint_name,http_status,request_ms,expected_class_saved_model,request_worked,against_true_label
+V1,243,L,298.0,308.2,1348,58.8,202,1,1,0.7576431632041931,0.09,1.0.0,it7207cap-ep-a,200,63.5,1,True,correct
+V2,328,L,297.7,308.5,1373,56.7,203,1,1,0.7461119294166565,0.09,1.0.0,it7207cap-ep-a,200,16.7,1,True,correct
+V3,443,L,297.4,308.5,1399,61.5,61,1,1,0.17839251458644867,0.09,1.0.0,it7207cap-ep-a,200,15.8,1,True,correct
+V4,927,L,295.6,306.1,1372,55.6,215,1,1,0.9115661382675171,0.09,1.0.0,it7207cap-ep-a,200,15.2,1,True,correct
+V5,8,L,298.1,308.6,1527,40.2,16,0,0,4.494089080253616e-05,0.09,1.0.0,it7207cap-ep-a,200,23.1,0,True,correct
+V6,10,M,298.5,309.0,1741,28.0,21,0,0,0.0004990153247490525,0.09,1.0.0,it7207cap-ep-a,200,16.6,0,True,correct
+V7,12,H,298.6,309.1,1423,44.3,29,0,0,0.0011317908065393567,0.09,1.0.0,it7207cap-ep-a,200,15.5,0,True,correct
+V8,14,M,298.6,309.2,1742,30.0,37,0,0,0.000760285125579685,0.09,1.0.0,it7207cap-ep-a,200,15.5,0,True,correct

@@ -1,0 +1,5 @@
+case,change,expected,actual,stopped_at,requests_sent,passed
+INV1,torque_nm removed,Missing field: torque_nm,Missing field: torque_nm,"client, before AWS",0,True
+INV2,type = X,"type must be L, M or H","type must be L, M or H","client, before AWS",0,True
+INV3,rotational_speed_rpm = fast,rotational_speed_rpm must be a number,rotational_speed_rpm must be a number,"client, before AWS",0,True
+INV4,air_temperature_k = infinity,air_temperature_k must be a finite number,air_temperature_k must be a finite number,"client, before AWS",0,True

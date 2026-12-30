@@ -5,5 +5,24 @@
   "training_seconds": 114,
   "billable_training_seconds": 114,
   "model_size_bytes": 71063,
-  "model_sha256": "d501262516c808bdd55a0a3f07add2ebc81e0c142b4d68eca83bce50bda514d6"
+  "model_sha256": "d501262516c808bdd55a0a3f07add2ebc81e0c142b4d68eca83bce50bda514d6",
+  "endpoint_a_startup_seconds": 263,
+  "endpoint_a_instance": "ml.m5.large",
+  "test_records_sent": 1500,
+  "test_requests": 15,
+  "test_set_seconds": 0.39,
+  "request_times": {
+    "warm_up_ms": 58.4,
+    "timed_requests": 30,
+    "median_ms": 12.8,
+    "p95_ms": 14.3,
+    "slowest_ms": 23.1
+  },
+  "request_times_measured_from": "notebook in the same region",
+  "endpoint_a_active_minutes": 11.6,
+  "endpoint_b_startup_seconds": 212,
+  "endpoint_b_instance": "ml.m5.large",
+  "endpoint_b_active_minutes": 6.0,
+  "kept_in_storage_bytes": 549258,
+  "kept_in_storage_files": 11
 }

@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from src.evaluate import (join_labels, majority_class, metrics, percentile,
-                          pick_valid_cases)
+                          pick_valid_cases, wrong_answers)
 
 
 def test_metrics_by_hand():
@@ -84,3 +84,18 @@ def test_case_rule_replaces_two_for_two_missing_types():
 def test_percentile_by_hand():
     assert percentile([10, 20, 30, 40, 50], 50) == 30
     assert percentile([0, 100], 95) == pytest.approx(95)
+
+
+def test_wrong_answers_lists_only_the_mistakes():
+    raw = pd.DataFrame({
+        "Type": ["L", "M", "H", "L"], "Air temperature [K]": 300.0,
+        "Process temperature [K]": 310.0, "Rotational speed [rpm]": 1500,
+        "Torque [Nm]": 40.0, "Tool wear [min]": [10, 20, 30, 40],
+        "TWF": [0, 1, 0, 0], "HDF": 0, "PWF": 0, "OSF": 0, "RNF": 0})
+    joined = pd.DataFrame({"record_id": [1, 2, 3, 4], "score": [0.9, 0.01, 0.2, 0.02],
+                           "predicted_class": [1, 0, 1, 0], "failure": [1, 1, 0, 0]})
+    table = wrong_answers(joined, raw)
+    assert table["record_id"].tolist() == [2, 3]
+    assert table["error"].tolist() == ["missed failure", "false alarm"]
+    assert table["Tool wear [min]"].tolist() == [20, 30]
+    assert table["TWF"].tolist() == [1, 0]
