@@ -16,7 +16,7 @@ from pathlib import Path
 if Path("aws_bundle.zip").exists():
     zipfile.ZipFile("aws_bundle.zip").extractall("capstone")
     os.chdir("capstone")
-!{sys.executable} -m pip install -q --no-deps xgboost==3.0.5
+!{sys.executable} -m pip install -q --no-deps xgboost==3.0.5 scipy==1.15.3
 print("Folder ready:", sorted(p.name for p in Path(".").iterdir()))"""
 
 TIMER = """Path("work").mkdir(exist_ok=True)

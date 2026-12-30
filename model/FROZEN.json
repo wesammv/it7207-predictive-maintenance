@@ -1,0 +1,8 @@
+{
+  "frozen_at": "2026-12-30T18:15:44+03:00",
+  "threshold": 0.09,
+  "model_version": "1.0.0",
+  "model_sha256": "d501262516c808bdd55a0a3f07add2ebc81e0c142b4d68eca83bce50bda514d6",
+  "validation_table_sha256": "668e0186f0d8f42f0f26dd1c20d0559431f23adf7e95572a5368b3db76619e3f",
+  "test_set_opened_before_freeze": false
+}

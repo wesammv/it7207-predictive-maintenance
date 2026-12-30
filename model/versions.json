@@ -1,0 +1,24 @@
+{
+  "model_version": "1.0.0",
+  "container": "sagemaker-xgboost:3.0-5",
+  "training_job": "it7207cap-train-20261230-181006",
+  "hyperparameters": {
+    "objective": "binary:logistic",
+    "num_round": "200",
+    "eta": "0.1",
+    "max_depth": "4",
+    "min_child_weight": "1",
+    "subsample": "0.8",
+    "colsample_bytree": "1.0",
+    "tree_method": "hist",
+    "eval_metric": "aucpr",
+    "seed": "42"
+  },
+  "python": "3.10.20",
+  "packages": {
+    "xgboost": "3.0.5",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "boto3": "1.45.5"
+  }
+}

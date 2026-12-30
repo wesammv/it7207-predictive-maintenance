@@ -1,0 +1,11 @@
+{
+  "threshold": 0.09,
+  "original_threshold": 0.5,
+  "rule": "highest F2 on validation with precision of at least 0.50",
+  "f2": 0.7773851590106007,
+  "precision": 0.5569620253164557,
+  "recall": 0.8627450980392157,
+  "precision_rule_met": true,
+  "candidates": 88,
+  "tied": 1
+}

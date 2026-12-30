@@ -1,0 +1,4 @@
+version,threshold,records,tp,fp,fn,tn,accuracy,precision,recall,f1,f2,precision_defined,training_seconds,validation_scoring_ms
+Baseline: most common class,,1500,0,0,51,1449,0.966,0.0,0.0,0.0,0.0,False,0,0.0
+Original: XGBoost at 0.50,0.5,1500,30,8,21,1441,0.9807,0.7895,0.5882,0.6742,0.6198,True,114,286.9
+Changed: XGBoost at chosen threshold,0.09,1500,44,35,7,1414,0.972,0.557,0.8627,0.6769,0.7774,True,114,286.9

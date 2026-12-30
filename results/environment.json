@@ -1,0 +1,17 @@
+{
+  "aws_notebook": {
+    "python": "3.10.20",
+    "kernel": "conda_python3",
+    "notebook_instance": "ml.m4.xlarge",
+    "notebook_platform": "notebook-al2023-v1",
+    "region": "us-east-1",
+    "packages": {
+      "xgboost": "3.0.5",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "scikit-learn": "not installed",
+      "boto3": "1.45.5"
+    }
+  },
+  "training_and_hosting_container": "sagemaker-xgboost:3.0-5"
+}

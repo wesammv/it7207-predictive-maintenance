@@ -1,0 +1,9 @@
+{
+  "training_job": "it7207cap-train-20261230-181006",
+  "training_instance": "ml.m5.large",
+  "training_jobs_run": 1,
+  "training_seconds": 114,
+  "billable_training_seconds": 114,
+  "model_size_bytes": 71063,
+  "model_sha256": "d501262516c808bdd55a0a3f07add2ebc81e0c142b4d68eca83bce50bda514d6"
+}
