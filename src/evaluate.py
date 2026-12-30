@@ -16,7 +16,10 @@ FEATURE_COLUMNS = prep.INPUT_FIELDS
 
 def metrics(labels, predicted):
     """Confusion matrix cells and scores for class 1."""
-    pairs = list(zip(labels, predicted, strict=True))
+    labels, predicted = list(labels), list(predicted)
+    if len(labels) != len(predicted):
+        raise ValueError("labels and predictions must have the same length")
+    pairs = list(zip(labels, predicted))
     tp = sum(1 for y, p in pairs if y == 1 and p == 1)
     fp = sum(1 for y, p in pairs if y == 0 and p == 1)
     fn = sum(1 for y, p in pairs if y == 1 and p == 0)

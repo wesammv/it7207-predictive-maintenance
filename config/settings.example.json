@@ -1,0 +1,5 @@
+{
+  "region": "us-east-1",
+  "bucket": "YOUR-BUCKET-NAME",
+  "role_name": "YOUR-SAGEMAKER-EXECUTION-ROLE"
+}

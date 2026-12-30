@@ -1,0 +1,4 @@
+# Extra package for the SageMaker notebook kernel (conda_python3).
+# Install with: pip install --no-deps -r requirements-aws.txt
+# numpy, pandas, scikit-learn and boto3 are already in the kernel.
+xgboost==3.0.5
