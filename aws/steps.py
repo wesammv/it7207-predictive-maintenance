@@ -40,6 +40,8 @@ HYPERPARAMETERS = {
     "min_child_weight": "1", "subsample": "0.8", "colsample_bytree": "1.0",
     "tree_method": "hist", "eval_metric": "aucpr", "seed": "42",
 }
+CONFIGS = [f"{PREFIX}-config-{slot}{n}" for slot in "ab" for n in range(1, 5)]
+MODELS = [f"{PREFIX}-model-{slot}" for slot in "ab"]
 TOLERANCE = 0.00001
 REFUSED = {"ResourceLimitExceeded", "AccessDeniedException", "AccessDenied",
            "ValidationException"}
@@ -179,6 +181,29 @@ def update_resources(**values):
     prep.write_json(path, {**current, **values})
 
 
+def find_bucket(s3):
+    """Create a project bucket. If the lab refuses, use the lab's own bucket."""
+    name = f"{PREFIX}-{secrets.token_hex(4)}"
+    extra = {} if region() == "us-east-1" else {
+        "CreateBucketConfiguration": {"LocationConstraint": region()}}
+    try:
+        s3.create_bucket(Bucket=name, **extra)
+        log("Bucket: created (name hidden)")
+        return name
+    except Exception as error:
+        if error_code(error) not in REFUSED:
+            raise
+        log(f"Creating a bucket was refused ({error_code(error)})")
+    names = [b["Name"] for b in s3.list_buckets()["Buckets"]]
+    lab = [n for n in names if "lab" in n.lower() or "sandbox" in n.lower()]
+    choice = lab or names
+    if len(choice) != 1:
+        raise RuntimeError(f"{len(names)} buckets found, {len(lab)} of them named as lab "
+                           "buckets. Set the bucket in config/settings.json")
+    log(f"Bucket: using the lab's own bucket (name hidden), folder {PREFIX}/")
+    return choice[0]
+
+
 # ---------- steps ----------
 
 def preflight(args):
@@ -198,18 +223,17 @@ def preflight(args):
     log(f"Checksums of {len(expected['files'])} uploaded files: OK")
     log(f"Dataset SHA-256: {expected['dataset_sha256']}")
     s3 = client("s3")
-    bucket = settings().get("bucket") or state().get("bucket")
-    if not bucket:
-        bucket = f"{PREFIX}-{secrets.token_hex(4)}"
-        extra = {} if region() == "us-east-1" else {
-            "CreateBucketConfiguration": {"LocationConstraint": region()}}
-        s3.create_bucket(Bucket=bucket, **extra)
-        remember(bucket=bucket)
-        log("Bucket: created (name hidden)")
+    bucket = settings().get("bucket") or state().get("bucket") or find_bucket(s3)
     remember(bucket=bucket)
     s3.put_object(Bucket=bucket, Key=f"{PREFIX}/check.txt", Body=b"ok")
-    s3.delete_object(Bucket=bucket, Key=f"{PREFIX}/check.txt")
-    log("Bucket: write and delete allowed")
+    log("Bucket: write allowed")
+    try:
+        s3.delete_object(Bucket=bucket, Key=f"{PREFIX}/check.txt")
+        log("Bucket: delete allowed")
+    except Exception as error:
+        log(f"Bucket: delete not allowed ({error_code(error)}). Files stay until the lab "
+            "removes them.")
+    check_delete_rights(sagemaker)
     prep.write_json(RESULTS / "environment.json", {
         "aws_notebook": {
             "python": platform.python_version(), "kernel": args.kernel,
@@ -219,6 +243,26 @@ def preflight(args):
         "training_and_hosting_container": f"sagemaker-xgboost:{IMAGE_TAG}",
     })
     log("PREFLIGHT OK")
+
+
+def check_delete_rights(sagemaker):
+    """Ask to delete names that do not exist. This proves the right without any resource."""
+    name = f"{PREFIX}-does-not-exist"
+    log(f"Project endpoints now: {watchdog.project_endpoints(sagemaker) or 'none'}")
+    for call, argument in (("delete_endpoint", "EndpointName"),
+                           ("delete_endpoint_config", "EndpointConfigName"),
+                           ("delete_model", "ModelName")):
+        try:
+            getattr(sagemaker, call)(**{argument: name})
+        except Exception as error:
+            if not watchdog.denied(error):
+                continue
+            if call == "delete_model":
+                log("Endpoints and configurations: delete allowed")
+                log("Models: delete not allowed. A model entry runs nothing and costs nothing.")
+                return
+            raise RuntimeError(f"{call} is not allowed, so nothing may be deployed")
+    log("Endpoints, configurations and models: delete allowed")
 
 
 def upload(args):
@@ -398,9 +442,14 @@ def deploy(slot, model_uri, poll):
         raise RuntimeError("Start the auto-delete timer first")
     sagemaker = client("sagemaker")
     model, endpoint = f"{PREFIX}-model-{slot}", f"{PREFIX}-ep-{slot}"
-    sagemaker.create_model(
-        ModelName=model, ExecutionRoleArn=role_arn(sagemaker),
-        PrimaryContainer={"Image": image_uri(), "ModelDataUrl": model_uri})
+    if watchdog.exists(sagemaker.describe_model, ModelName=model):
+        found = sagemaker.describe_model(ModelName=model)["PrimaryContainer"]["ModelDataUrl"]
+        if found != model_uri:
+            raise RuntimeError(f"{model} exists and uses another file")
+    else:
+        sagemaker.create_model(
+            ModelName=model, ExecutionRoleArn=role_arn(sagemaker),
+            PrimaryContainer={"Image": image_uri(), "ModelDataUrl": model_uri})
     save_masked(f"create_model_{slot}.json", {
         "ModelName": model, "Image": image_uri(), "ModelDataUrl": model_uri,
         "ModelSHA256": frozen["model_sha256"]})
@@ -607,15 +656,27 @@ def delete_all(poll):
     for name in watchdog.delete_project_endpoints(sagemaker):
         log(f"Deleting endpoint {name}")
     wait_until_gone(sagemaker, poll)
-    for item in sagemaker.list_endpoint_configs(NameContains=PREFIX)["EndpointConfigs"]:
-        if item["EndpointConfigName"].startswith(PREFIX):
-            sagemaker.delete_endpoint_config(EndpointConfigName=item["EndpointConfigName"])
-            log(f"Deleted configuration {item['EndpointConfigName']}")
-    for item in sagemaker.list_models(NameContains=PREFIX)["Models"]:
-        if item["ModelName"].startswith(PREFIX):
-            sagemaker.delete_model(ModelName=item["ModelName"])
-            log(f"Deleted model {item['ModelName']}")
+    for name in existing_configs(sagemaker):
+        sagemaker.delete_endpoint_config(EndpointConfigName=name)
+        log(f"Deleted configuration {name}")
+    for name in existing_models(sagemaker):
+        try:
+            sagemaker.delete_model(ModelName=name)
+            log(f"Deleted model {name}")
+        except Exception as error:
+            if not watchdog.denied(error):
+                raise
+            log(f"The lab does not allow deleting the model entry {name}. It runs nothing.")
     return sagemaker
+
+
+def existing_configs(sagemaker):
+    return [n for n in CONFIGS
+            if watchdog.exists(sagemaker.describe_endpoint_config, EndpointConfigName=n)]
+
+
+def existing_models(sagemaker):
+    return [n for n in MODELS if watchdog.exists(sagemaker.describe_model, ModelName=n)]
 
 
 def delete_a(args):
@@ -675,16 +736,20 @@ def cleanup(args):
         s3.upload_file(str(RESULTS / "test_predictions.csv"), bucket,
                        f"{PREFIX}/final/test_predictions.csv")
     for item in s3.list_objects_v2(Bucket=bucket, Prefix=f"{PREFIX}/").get("Contents", []):
-        if not item["Key"].startswith(f"{PREFIX}/final/"):
+        if item["Key"].startswith(f"{PREFIX}/final/"):
+            continue
+        try:
             s3.delete_object(Bucket=bucket, Key=item["Key"])
+        except Exception as error:
+            log(f"The lab does not allow deleting S3 files ({error_code(error)})")
+            break
     kept = s3.list_objects_v2(Bucket=bucket, Prefix=f"{PREFIX}/").get("Contents", [])
     listing = "\n".join(f"{k['Key']}  {k['Size']:,} bytes" for k in kept)
     save_masked("s3_listing.txt", "Kept in storage after cleanup:\n" + listing)
     counts = {
         "endpoints": len(watchdog.project_endpoints(sagemaker)),
-        "endpoint configurations": len(
-            sagemaker.list_endpoint_configs(NameContains=PREFIX)["EndpointConfigs"]),
-        "models": len(sagemaker.list_models(NameContains=PREFIX)["Models"]),
+        "endpoint configurations": len(existing_configs(sagemaker)),
+        "models": len(existing_models(sagemaker)),
     }
     save_masked("cleanup.json", {"checked_at": now().isoformat(timespec="seconds"), **counts})
     update_resources(kept_in_storage_bytes=sum(k["Size"] for k in kept),

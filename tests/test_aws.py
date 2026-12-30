@@ -26,17 +26,29 @@ class LimitExceeded(Exception):
     response = {"Error": {"Code": "ResourceLimitExceeded"}}
 
 
+class AccessDenied(Exception):
+    response = {"Error": {"Code": "AccessDenied"}}
+
+
 class FakeAWS:
     """One object that plays S3, SageMaker, the runtime, STS and the log service."""
 
     def __init__(self):
         self.objects, self.models, self.configs, self.endpoints = {}, {}, {}, {}
-        self.jobs, self.refuse, self.invocations = {}, set(), 0
+        self.jobs, self.refuse, self.invocations, self.urls = {}, set(), 0, {}
 
     # S3
-    def create_bucket(self, Bucket, **_): pass
+    def create_bucket(self, Bucket, **_):
+        if "bucket" in self.refuse:
+            raise LimitExceeded("refused")
+
+    def list_buckets(self): return {"Buckets": [{"Name": "c1-labbucket-x"}]}
     def put_object(self, Bucket, Key, Body): self.objects[Key] = Body
-    def delete_object(self, Bucket, Key): self.objects.pop(Key, None)
+    def delete_object(self, Bucket, Key):
+        if "s3-delete" in self.refuse:
+            raise AccessDenied("refused")
+        self.objects.pop(Key, None)
+
     def upload_file(self, path, bucket, key): self.objects[key] = Path(path).read_bytes()
     def download_file(self, bucket, key, path): Path(path).write_bytes(self.objects[key])
 
@@ -75,6 +87,7 @@ class FakeAWS:
     # Hosting
     def create_model(self, ModelName, ExecutionRoleArn, PrimaryContainer):
         self.models[ModelName] = PrimaryContainer["ModelDataUrl"].split("/", 3)[3]
+        self.urls[ModelName] = PrimaryContainer["ModelDataUrl"]
 
     def create_endpoint_config(self, EndpointConfigName, ProductionVariants):
         self.configs[EndpointConfigName] = ProductionVariants[0]
@@ -89,19 +102,31 @@ class FakeAWS:
             raise NotFound(f"Could not find endpoint {EndpointName}")
         return {"EndpointStatus": "InService"}
 
-    def delete_endpoint(self, EndpointName): del self.endpoints[EndpointName]
+    def delete_endpoint(self, EndpointName):
+        if "endpoint-delete" in self.refuse:
+            raise AccessDenied("refused")
+        del self.endpoints[EndpointName]
+
+    def describe_endpoint_config(self, EndpointConfigName):
+        if EndpointConfigName not in self.configs:
+            raise NotFound("Could not find endpoint configuration")
+
+    def describe_model(self, ModelName):
+        if ModelName not in self.models:
+            raise NotFound("Could not find model")
+        return {"PrimaryContainer": {"ModelDataUrl": self.urls[ModelName]}}
+
     def delete_endpoint_config(self, EndpointConfigName): del self.configs[EndpointConfigName]
-    def delete_model(self, ModelName): del self.models[ModelName]
+
+    def delete_model(self, ModelName):
+        if "model-delete" in self.refuse:
+            raise AccessDenied("refused")
+        del self.models[ModelName]
 
     def list_endpoints(self, NameContains, MaxResults=100):
+        if "list" in self.refuse:
+            raise AccessDenied("refused")
         return {"Endpoints": [{"EndpointName": n} for n in self.endpoints if NameContains in n]}
-
-    def list_endpoint_configs(self, NameContains):
-        return {"EndpointConfigs": [{"EndpointConfigName": n} for n in self.configs
-                                    if NameContains in n]}
-
-    def list_models(self, NameContains):
-        return {"Models": [{"ModelName": n} for n in self.models if NameContains in n]}
 
     def invoke_endpoint(self, EndpointName, ContentType, Accept, Body):
         self.invocations += 1
@@ -148,7 +173,10 @@ def start_timer():
         "pid": 0, "deadline": time.time() + 600, "last_seen": time.time()})
 
 
-def test_whole_runbook(lab):
+@pytest.mark.parametrize("refuse", [set(), {"bucket", "list", "s3-delete", "model-delete"}])
+def test_whole_runbook(lab, refuse):
+    """Once with full rights and once with the limits of a restricted lab role."""
+    lab.refuse = refuse
     lab.endpoints["someone-else"] = "other"
     assert run("preflight", "upload", "train", "fetch-model", "freeze", "package") == [0] * 6
     start_timer()
@@ -163,8 +191,12 @@ def test_whole_runbook(lab):
     assert pd.read_csv("results/valid_cases.csv")["request_worked"].all()
     assert pd.read_csv("results/consistency.csv")["within_tolerance"].all()
     assert pd.read_csv("results/recreation_check.csv")["same_answer"].all()
-    assert lab.endpoints == {"someone-else": "other"} and not lab.models and not lab.configs
-    assert all(key.startswith("it7207cap/final/") for key in lab.objects)
+    assert lab.endpoints == {"someone-else": "other"} and not lab.configs
+    left = prep.read_json("work/logs/cleanup.json")
+    assert left["endpoints"] == 0 and left["endpoint configurations"] == 0
+    assert left["models"] == len(lab.models) == (2 if refuse else 0)
+    if not refuse:
+        assert all(key.startswith("it7207cap/final/") for key in lab.objects)
     logs = "".join(p.read_text() for p in Path("work/logs").iterdir())
     assert "123456789012" not in logs and "LabRole" not in logs
     assert steps.state()["bucket"] not in logs
@@ -195,6 +227,24 @@ def test_next_instance_when_one_is_refused(lab):
     assert list(lab.jobs.values()) == ["ml.m5.xlarge"]
 
 
+def test_lab_bucket_is_used_when_creation_is_refused(lab):
+    lab.refuse = {"bucket"}
+    assert run("preflight") == [0]
+    assert steps.state()["bucket"] == "c1-labbucket-x"
+    assert "c1-labbucket-x" not in Path("work/logs/aws_steps.log").read_text()
+
+
+def test_preflight_stops_when_endpoints_cannot_be_deleted(lab):
+    lab.refuse = {"endpoint-delete"}
+    assert run("preflight") == [1]
+
+
+def test_cleanup_reports_files_that_the_lab_keeps(lab):
+    lab.refuse = {"s3-delete"}
+    assert run("preflight", "upload", "train", "fetch-model", "freeze", "cleanup") == [0] * 6
+    assert "input/train/train.csv" in Path("work/logs/s3_listing.txt").read_text()
+
+
 def test_freeze_happens_once(lab):
     run("preflight", "upload", "train", "fetch-model")
     assert run("freeze", "freeze") == [0, 1]
@@ -209,8 +259,10 @@ def test_mask_hides_accounts_but_not_scores_or_hashes(lab):
     assert "0.123456789012" in text and "683313688378" in text
 
 
-def test_watchdog_deletes_only_project_endpoints(tmp_path):
+@pytest.mark.parametrize("refuse", [set(), {"list"}])
+def test_watchdog_deletes_only_project_endpoints(tmp_path, refuse):
     aws = FakeAWS()
+    aws.refuse = refuse
     aws.endpoints = {"it7207cap-ep-a": "m", "other": "m", "my-it7207cap-copy": "m"}
     clock = iter(range(0, 100000, 30))
     watchdog.run(aws, 1, tmp_path / "timer.json", sleep=lambda s: None,

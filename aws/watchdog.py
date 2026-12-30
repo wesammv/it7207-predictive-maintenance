@@ -11,21 +11,46 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PREFIX = "it7207cap"
+ENDPOINTS = [f"{PREFIX}-ep-a", f"{PREFIX}-ep-b"]
 TIMER_FILE = Path("work/timer.json")
 BAHRAIN = timezone(timedelta(hours=3))
 
 
+def denied(error):
+    code = getattr(error, "response", {}).get("Error", {}).get("Code", "")
+    return code in ("AccessDenied", "AccessDeniedException")
+
+
+def exists(describe, **name):
+    """Ask for one name. A clear "not found" answer means it does not exist."""
+    try:
+        describe(**name)
+        return True
+    except Exception as error:
+        if "could not find" in str(error).lower():
+            return False
+        raise
+
+
 def project_endpoints(sagemaker):
-    """Names of endpoints that start with the project prefix, and no others."""
+    """Endpoints that start with the project prefix, and no others.
+
+    Some lab roles may not list endpoints. Then the fixed project names are checked one by one.
+    """
     names, token = [], None
-    while True:
-        extra = {"NextToken": token} if token else {}
-        page = sagemaker.list_endpoints(NameContains=PREFIX, MaxResults=100, **extra)
-        names += [e["EndpointName"] for e in page["Endpoints"]
-                  if e["EndpointName"].startswith(PREFIX)]
-        token = page.get("NextToken")
-        if not token:
-            return names
+    try:
+        while True:
+            extra = {"NextToken": token} if token else {}
+            page = sagemaker.list_endpoints(NameContains=PREFIX, MaxResults=100, **extra)
+            names += [e["EndpointName"] for e in page["Endpoints"]
+                      if e["EndpointName"].startswith(PREFIX)]
+            token = page.get("NextToken")
+            if not token:
+                return names
+    except Exception as error:
+        if not denied(error):
+            raise
+    return [n for n in ENDPOINTS if exists(sagemaker.describe_endpoint, EndpointName=n)]
 
 
 def delete_project_endpoints(sagemaker):
