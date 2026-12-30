@@ -1,0 +1,26 @@
+[
+  {
+    "case": "INV1",
+    "change": "torque_nm removed",
+    "expected_message": "Missing field: torque_nm",
+    "reading": {"type": "M", "air_temperature_k": 300.0, "process_temperature_k": 310.0, "rotational_speed_rpm": 1500, "tool_wear_min": 100}
+  },
+  {
+    "case": "INV2",
+    "change": "type = X",
+    "expected_message": "type must be L, M or H",
+    "reading": {"type": "X", "air_temperature_k": 300.0, "process_temperature_k": 310.0, "rotational_speed_rpm": 1500, "torque_nm": 40.0, "tool_wear_min": 100}
+  },
+  {
+    "case": "INV3",
+    "change": "rotational_speed_rpm = fast",
+    "expected_message": "rotational_speed_rpm must be a number",
+    "reading": {"type": "M", "air_temperature_k": 300.0, "process_temperature_k": 310.0, "rotational_speed_rpm": "fast", "torque_nm": 40.0, "tool_wear_min": 100}
+  },
+  {
+    "case": "INV4",
+    "change": "air_temperature_k = infinity",
+    "expected_message": "air_temperature_k must be a finite number",
+    "reading": {"type": "M", "air_temperature_k": Infinity, "process_temperature_k": 310.0, "rotational_speed_rpm": 1500, "torque_nm": 40.0, "tool_wear_min": 100}
+  }
+]
