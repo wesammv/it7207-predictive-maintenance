@@ -128,6 +128,16 @@ def role_arn(sagemaker):
     return f"arn:aws:iam::{account}:role/{name}"
 
 
+def notebook_details(sagemaker):
+    """Instance type and platform of the notebook this runs in, if it is one."""
+    metadata = Path("/opt/ml/metadata/resource-metadata.json")
+    if not metadata.exists():
+        return {"instance": "not a SageMaker notebook", "platform": platform.system()}
+    info = sagemaker.describe_notebook_instance(
+        NotebookInstanceName=prep.read_json(metadata)["ResourceName"])
+    return {"instance": info["InstanceType"], "platform": info["PlatformIdentifier"]}
+
+
 def image_uri():
     return f"{REGISTRY[region()]}.dkr.ecr.{region()}.amazonaws.com/sagemaker-xgboost:{IMAGE_TAG}"
 
@@ -174,6 +184,8 @@ def update_resources(**values):
 def preflight(args):
     sagemaker = client("sagemaker")
     log(f"Python {platform.python_version()}, kernel {args.kernel}, region {region()}")
+    notebook = notebook_details(sagemaker)
+    log(f"Notebook {notebook['instance']}, platform {notebook['platform']}")
     names = ["xgboost", "numpy", "pandas", "scikit-learn", "boto3"]
     versions = {n: package_version(n) for n in names}
     log("Packages: " + ", ".join(f"{k} {v}" for k, v in versions.items()))
@@ -201,7 +213,9 @@ def preflight(args):
     prep.write_json(RESULTS / "environment.json", {
         "aws_notebook": {
             "python": platform.python_version(), "kernel": args.kernel,
-            "notebook_platform": args.platform, "region": region(), "packages": versions},
+            "notebook_instance": notebook["instance"],
+            "notebook_platform": notebook["platform"], "region": region(),
+            "packages": versions},
         "training_and_hosting_container": f"sagemaker-xgboost:{IMAGE_TAG}",
     })
     log("PREFLIGHT OK")
@@ -698,7 +712,6 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Runbook steps for the AWS session.")
     parser.add_argument("step", choices=STEPS)
     parser.add_argument("--kernel", default="terminal")
-    parser.add_argument("--platform", default="not recorded")
     parser.add_argument("--measured-from", default="notebook in the same region")
     parser.add_argument("--requests", type=int, default=30)
     parser.add_argument("--poll", type=float, default=10)

@@ -27,8 +27,7 @@ subprocess.Popen(["nohup", sys.executable, "-m", "aws.watchdog", "--minutes", "{
 
 STEPS = [
     ("3. Check the kernel, packages, role, bucket and files",
-     "!{sys.executable} -m aws.steps preflight --kernel conda_python3 "
-     "--platform notebook-al2023-v1"),
+     "!{sys.executable} -m aws.steps preflight --kernel conda_python3"),
     ("4. Upload the training and validation files", "upload"),
     ("5. Run one SageMaker training job", "train"),
     ("6. Save the trained model file", "fetch-model"),
