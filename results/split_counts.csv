@@ -1,0 +1,4 @@
+split,records,no_failure,failure,failure_share
+train,7000,6763,237,0.0339
+validation,1500,1449,51,0.034
+test,1500,1449,51,0.034

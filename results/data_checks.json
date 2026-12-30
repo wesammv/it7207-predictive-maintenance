@@ -1,0 +1,46 @@
+{
+  "source": "UCI AI4I 2020 Predictive Maintenance Dataset, DOI 10.24432/C5HS5C, CC BY 4.0",
+  "file": "ai4i2020.csv",
+  "sha256": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e",
+  "records": 10000,
+  "columns_in_file": 14,
+  "data_types": {
+    "UDI": "int64",
+    "Product ID": "object",
+    "Type": "object",
+    "Air temperature [K]": "float64",
+    "Process temperature [K]": "float64",
+    "Rotational speed [rpm]": "int64",
+    "Torque [Nm]": "float64",
+    "Tool wear [min]": "int64",
+    "Machine failure": "int64",
+    "TWF": "int64",
+    "HDF": "int64",
+    "PWF": "int64",
+    "OSF": "int64",
+    "RNF": "int64"
+  },
+  "missing_values": 0,
+  "duplicate_rows_full_file": 0,
+  "duplicate_product_ids": 0,
+  "duplicate_rows_inputs_and_target": 0,
+  "type_counts": {
+    "L": 6000,
+    "M": 2997,
+    "H": 1003
+  },
+  "class_counts": {
+    "0": 9661,
+    "1": 339
+  },
+  "failure_share": 0.0339,
+  "left_out": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ]
+}

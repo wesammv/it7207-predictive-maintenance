@@ -1,0 +1,62 @@
+{
+  "inputs": [
+    {
+      "name": "type",
+      "unit": "L, M or H"
+    },
+    {
+      "name": "air_temperature_k",
+      "unit": "K"
+    },
+    {
+      "name": "process_temperature_k",
+      "unit": "K"
+    },
+    {
+      "name": "rotational_speed_rpm",
+      "unit": "rpm"
+    },
+    {
+      "name": "torque_nm",
+      "unit": "Nm"
+    },
+    {
+      "name": "tool_wear_min",
+      "unit": "minutes"
+    }
+  ],
+  "feature_order_sent_to_endpoint": [
+    "air_temperature_k",
+    "process_temperature_k",
+    "rotational_speed_rpm",
+    "torque_nm",
+    "tool_wear_min",
+    "type_L",
+    "type_M",
+    "type_H"
+  ],
+  "target": "failure (1 = failure, 0 = no failure), never sent",
+  "output": "score from 0 to 1, not a calibrated probability",
+  "training_ranges": {
+    "air_temperature_k": {
+      "min": 295.3,
+      "max": 304.5
+    },
+    "process_temperature_k": {
+      "min": 305.7,
+      "max": 313.8
+    },
+    "rotational_speed_rpm": {
+      "min": 1168.0,
+      "max": 2886.0
+    },
+    "torque_nm": {
+      "min": 3.8,
+      "max": 76.6
+    },
+    "tool_wear_min": {
+      "min": 0.0,
+      "max": 253.0
+    }
+  }
+}
